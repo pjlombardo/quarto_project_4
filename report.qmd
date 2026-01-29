@@ -1,25 +1,59 @@
 ---
-title: "Untitled"
-format: html
+format:
+  html:
+    embed-resources: true
+    html-table-processing: none
+params:
+  data_path: "data/wine_type_1.csv"
 ---
-
-## Quarto
-
-Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
-
-## Running Code
-
-When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
-
-```{r}
-1 + 1
-```
-
-You can add options to executable code like this 
 
 ```{r}
 #| echo: false
-2 * 2
+#| message: false
+#| warning: false
+
+library(tidyverse)
+library(kableExtra)
+library(stringr)
+
+df <- read.csv(params$data_path)
+wine_number <- str_match(params$data_path,"wine_type_([0-9]+).csv")[1,2]
 ```
 
-The `echo: false` option disables the printing of code (only output is displayed).
+
+# Report Summary for Wine Type `r wine_number`
+
+## Means by quality for wine type `r wine_number`
+Consider the average fixed acidity and citric acid levels for each quality level.
+```{r}
+#| echo: false
+df %>%
+  group_by(quality) %>%
+  summarise(
+    meanFA = mean(fixed.acidity),
+    meanCA = mean(citric.acid)
+  ) %>%
+  knitr::kable(col.names = c("Quality", "Mean Fixed Acidity", "Mean Citric Acid"),
+               align = c('c','c','c')) %>%
+  kable_styling(full_width = FALSE,
+                bootstrap_options = c("hover"))
+```
+
+
+### Plotting fixed acidity by citric acid, colored by quality above 6
+```{r}
+#| echo: false
+df %>%
+  mutate(above6 = ifelse(quality >= 6, "6orAbove","below6") ) %>%
+  ggplot(data = .,
+         aes(x = citric.acid, y =fixed.acidity,
+             color = above6))+
+  geom_point(alpha = .5)+
+  labs(x= "Citric Acid", y = "Fixed Acidity",
+       title = "Fixed Acidity by Citric Acid for Wine Quality Grouping",
+       subtitle = paste0("Wine Type ",wine_number))+
+  scale_color_manual("Wine Rating",values=c("blue","gray"),
+                     labels = c("Rated 6 or more","Rated below 6"))+
+  theme_bw()
+```
+
